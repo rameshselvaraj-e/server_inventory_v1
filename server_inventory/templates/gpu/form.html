@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} GPU{% endblock %}
+{% block page_title %}{{ action }} GPU Record{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <form method="post">
+    <div class="form-section-title">Device Identity</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>GPU Name *</label>
+        <input type="text" name="gpu_name" value="{{ row.gpu_name if row else '' }}" required class="form-input" placeholder="gpu-ml-001"/>
+      </div>
+
+      <div class="form-group">
+        <label>Asset Tag</label>
+        <input type="text" name="asset_tag" value="{{ row.asset_tag if row else '' }}" class="form-input" placeholder="GPU-001"/>
+      </div>
+
+      <div class="form-group">
+        <label>Manufacturer</label>
+        <select name="manufacturer" class="form-select">
+          {% for m in ['NVIDIA','AMD','Intel','Other'] %}
+            <option value="{{ m }}" {% if row and row.manufacturer==m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Model</label>
+        <input type="text" name="model" value="{{ row.model if row else '' }}" class="form-input" placeholder="A100 80GB SXM4, RTX 4090, H100..."/>
+      </div>
+
+      <div class="form-group">
+        <label>Serial Number</label>
+        <input type="text" name="serial_number" value="{{ row.serial_number if row else '' }}" class="form-input"/>
+      </div>
+
+      <div class="form-group">
+        <label>Purpose</label>
+        <input type="text" name="purpose" value="{{ row.purpose if row else '' }}" class="form-input" placeholder="ML training, inference, rendering, compute"/>
+      </div>
+
+    </div>
+
+    <div class="form-section-title" style="margin-top:24px;">Specifications</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>VRAM (GB)</label>
+        <input type="number" name="vram_gb" value="{{ row.vram_gb if row else '' }}" class="form-input" placeholder="80"/>
+      </div>
+
+      <div class="form-group">
+        <label>TDP (Watts)</label>
+        <input type="number" name="tdp_watts" value="{{ row.tdp_watts if row else '' }}" class="form-input" placeholder="400"/>
+      </div>
+
+      <div class="form-group">
+        <label>CUDA Cores</label>
+        <input type="number" name="cuda_cores" value="{{ row.cuda_cores if row else '' }}" class="form-input" placeholder="6912"/>
+      </div>
+
+      <div class="form-group">
+        <label>Tensor Cores</label>
+        <input type="number" name="tensor_cores" value="{{ row.tensor_cores if row else '' }}" class="form-input" placeholder="432"/>
+      </div>
+
+      <div class="form-group">
+        <label>Slot Type</label>
+        <input type="text" name="slot_type" value="{{ row.slot_type if row else '' }}" class="form-input" placeholder="PCIe 4.0 x16, SXM4, PCIe 5.0 x16"/>
+      </div>
+
+      <div class="form-group">
+        <label>Driver Version</label>
+        <input type="text" name="driver_version" value="{{ row.driver_version if row else '' }}" class="form-input" placeholder="535.104.12"/>
+      </div>
+
+      <div class="form-group">
+        <label>Firmware Version</label>
+        <input type="text" name="firmware_version" value="{{ row.firmware_version if row else '' }}" class="form-input"/>
+      </div>
+
+    </div>
+
+    <div class="form-section-title" style="margin-top:24px;">Location & Assignment</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Host Server</label>
+        <input type="text" name="host_server" value="{{ row.host_server if row else '' }}" class="form-input" placeholder="srv-prod-001"/>
+      </div>
+
+      <div class="form-group">
+        <label>Slot Position</label>
+        <input type="text" name="slot_position" value="{{ row.slot_position if row else '' }}" class="form-input" placeholder="Slot 1, SXM Slot 2"/>
+      </div>
+
+      <div class="form-group">
+        <label>Management IP</label>
+        <input type="text" name="ip_address" value="{{ row.ip_address if row else '' }}" class="form-input" placeholder="10.10.1.50"/>
+      </div>
+
+      <div class="form-group">
+        <label>Assigned To</label>
+        <input type="text" name="assigned_to" value="{{ row.assigned_to if row else '' }}" class="form-input" placeholder="ml-team, ai-team"/>
+      </div>
+
+      <div class="form-group">
+        <label>Environment</label>
+        <select name="environment" class="form-select">
+          {% for e in ['production','staging','development','testing'] %}
+            <option value="{{ e }}" {% if row and row.environment==e %}selected{% elif not row and e=='production' %}selected{% endif %}>{{ e.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <select name="status" class="form-select">
+          {% for s in ['active','inactive','faulty','maintenance','decommissioned'] %}
+            <option value="{{ s }}" {% if row and row.status==s %}selected{% elif not row and s=='active' %}selected{% endif %}>{{ s.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Purchase Date</label>
+        <input type="date" name="purchase_date" value="{{ row.purchase_date if row else '' }}" class="form-input"/>
+      </div>
+
+      <div class="form-group form-full">
+        <label>Notes</label>
+        <textarea name="notes" class="form-textarea" rows="3">{{ row.notes if row else '' }}</textarea>
+      </div>
+
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-submit">{{ action }} GPU</button>
+      <a href="{{ url_for('gpu_list') }}" class="btn-cancel">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

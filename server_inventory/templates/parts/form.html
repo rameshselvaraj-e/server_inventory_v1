@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Part{% endblock %}
+{% block page_title %}{{ action }} Part{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <form method="post">
+
+    <div class="form-section-title">Identity</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Part Name *</label>
+        <input type="text" name="part_name" value="{{ row.part_name if row else '' }}"
+               required class="form-input" placeholder="Intel Xeon Gold 6248R CPU"/>
+      </div>
+      <div class="form-group">
+        <label>Part Number</label>
+        <input type="text" name="part_number" value="{{ row.part_number if row else '' }}"
+               class="form-input" placeholder="CD8069504449401"/>
+      </div>
+      <div class="form-group">
+        <label>Asset Tag</label>
+        <input type="text" name="asset_tag" value="{{ row.asset_tag if row else '' }}"
+               class="form-input" placeholder="PRT-001"/>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" class="form-select">
+          {% for cat in ['CPU','RAM','PSU','NIC','HBA','RAID Controller','Cooling',
+                         'Riser Card','Drive Backplane','Motherboard','Battery',
+                         'Transceivers','Other'] %}
+            <option value="{{ cat }}" {% if row and row.category==cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Manufacturer</label>
+        <input type="text" name="manufacturer" value="{{ row.manufacturer if row else '' }}"
+               class="form-input" placeholder="Dell, Intel, Samsung…"/>
+      </div>
+      <div class="form-group">
+        <label>Model</label>
+        <input type="text" name="model" value="{{ row.model if row else '' }}"
+               class="form-input" placeholder="Xeon Gold 6248R"/>
+      </div>
+      <div class="form-group">
+        <label>Serial Number</label>
+        <input type="text" name="serial_number" value="{{ row.serial_number if row else '' }}"
+               class="form-input"/>
+      </div>
+      <div class="form-group">
+        <label>Vendor / Supplier</label>
+        <input type="text" name="vendor" value="{{ row.vendor if row else '' }}"
+               class="form-input" placeholder="Dell Technologies"/>
+      </div>
+      <div class="form-group form-full">
+        <label>Description</label>
+        <textarea name="description" class="form-textarea" rows="2"
+                  placeholder="Brief description of this part">{{ row.description if row else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section-title">Stock &amp; Cost</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Quantity</label>
+        <input type="number" name="quantity" value="{{ row.quantity if row else 1 }}"
+               min="0" class="form-input"/>
+      </div>
+      <div class="form-group">
+        <label>Min Qty (Low-Stock Alert)</label>
+        <input type="number" name="quantity_min" value="{{ row.quantity_min if row else 1 }}"
+               min="0" class="form-input"/>
+      </div>
+      <div class="form-group">
+        <label>Unit Cost ($)</label>
+        <input type="number" name="unit_cost" step="0.01"
+               value="{{ row.unit_cost if row else '' }}" class="form-input" placeholder="1200.00"/>
+      </div>
+      <div class="form-group">
+        <label>Total Cost ($)</label>
+        <input type="number" name="total_cost" step="0.01" id="totalCost"
+               value="{{ row.total_cost if row else '' }}" class="form-input" placeholder="4800.00"/>
+      </div>
+      <div class="form-group">
+        <label>Condition</label>
+        <select name="condition_state" class="form-select">
+          {% for c in ['new','used','refurbished','faulty','scrap'] %}
+            <option value="{{ c }}" {% if row and row.condition_state==c %}selected
+            {% elif not row and c=='new' %}selected{% endif %}>{{ c.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select name="status" class="form-select">
+          {% for s in ['in_stock','in_use','reserved','ordered','returned','disposed'] %}
+            <option value="{{ s }}" {% if row and row.status==s %}selected
+            {% elif not row and s=='in_stock' %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Purchase Date</label>
+        <input type="date" name="purchase_date"
+               value="{{ row.purchase_date if row else '' }}" class="form-input"/>
+      </div>
+      <div class="form-group">
+        <label>Warranty Expiry</label>
+        <input type="date" name="warranty_expiry"
+               value="{{ row.warranty_expiry if row else '' }}" class="form-input"/>
+      </div>
+    </div>
+
+    <div class="form-section-title">Location &amp; Assignment</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location" value="{{ row.location if row else '' }}"
+               class="form-input" placeholder="DC-East Spares Shelf"/>
+      </div>
+      <div class="form-group">
+        <label>Bin / Shelf Number</label>
+        <input type="text" name="bin_number" value="{{ row.bin_number if row else '' }}"
+               class="form-input" placeholder="A-01"/>
+      </div>
+      <div class="form-group">
+        <label>Assigned Server</label>
+        <input type="text" name="assigned_server" value="{{ row.assigned_server if row else '' }}"
+               class="form-input" placeholder="srv-prod-001"/>
+      </div>
+      <div class="form-group form-full">
+        <label>Compatible With (server models)</label>
+        <input type="text" name="compatible_with" value="{{ row.compatible_with if row else '' }}"
+               class="form-input" placeholder="Dell PowerEdge R740, HPE DL380 Gen10"/>
+      </div>
+      <div class="form-group form-full">
+        <label>Notes</label>
+        <textarea name="notes" class="form-textarea" rows="2">{{ row.notes if row else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-submit">{{ action }} Part</button>
+      <a href="{{ url_for('parts_list') }}" class="btn-cancel">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+/* Auto-calculate total cost = unit_cost × quantity */
+var qtyEl  = document.querySelector('input[name="quantity"]');
+var ucEl   = document.querySelector('input[name="unit_cost"]');
+var tcEl   = document.getElementById('totalCost');
+function calcTotal() {
+  var q = parseFloat(qtyEl.value) || 0;
+  var u = parseFloat(ucEl.value)  || 0;
+  if (q && u) tcEl.value = (q * u).toFixed(2);
+}
+qtyEl.addEventListener('input', calcTotal);
+ucEl.addEventListener('input',  calcTotal);
+</script>
+{% endblock %}

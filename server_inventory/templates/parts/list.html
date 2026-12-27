@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Parts Inventory{% endblock %}
+{% block page_title %}Parts Inventory{% endblock %}
+
+{% block topbar_action %}
+  <a href="{{ url_for('parts_add') }}" class="btn-add">+ Add Part</a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Stats Strip ──────────────────────────────────────────────────────────── #}
+<div class="pc-stats-strip">
+  <div class="pc-stat">
+    <span class="pc-stat-val">{{ stats.total }}</span>
+    <span class="pc-stat-lbl">Part Types</span>
+  </div>
+  <div class="pc-stat-div"></div>
+  <div class="pc-stat">
+    <span class="pc-stat-val pc-green">{{ stats.in_stock }}</span>
+    <span class="pc-stat-lbl">In Stock</span>
+  </div>
+  <div class="pc-stat-div"></div>
+  <div class="pc-stat">
+    <span class="pc-stat-val pc-blue">{{ stats.in_use }}</span>
+    <span class="pc-stat-lbl">In Use</span>
+  </div>
+  <div class="pc-stat-div"></div>
+  <div class="pc-stat {% if stats.low_stock > 0 %}pc-alert-stat{% endif %}">
+    <span class="pc-stat-val {% if stats.low_stock > 0 %}pc-red{% endif %}">{{ stats.low_stock }}</span>
+    <span class="pc-stat-lbl">Low Stock ⚠</span>
+  </div>
+  <div class="pc-stat-div"></div>
+  <div class="pc-stat">
+    <span class="pc-stat-val pc-orange">${{ '{:,.0f}'.format(stats.total_value) }}</span>
+    <span class="pc-stat-lbl">Total Value</span>
+  </div>
+
+  {# Category mini-bars #}
+  {% if stats.by_cat %}
+  <div class="pc-stat-div"></div>
+  <div class="pc-cat-bars">
+    <span class="pc-cat-title">By Category</span>
+    <div class="pc-cat-list">
+      {% set max_cnt = stats.by_cat[0].cnt if stats.by_cat else 1 %}
+      {% for cat in stats.by_cat[:6] %}
+      <div class="pc-cat-row">
+        <span class="pc-cat-name">{{ cat.category }}</span>
+        <div class="pc-cat-track">
+          <div class="pc-cat-fill" style="width:{{ (cat.cnt / max_cnt * 100)|int }}%"></div>
+        </div>
+        <span class="pc-cat-cnt">{{ cat.qty }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ── Filters ──────────────────────────────────────────────────────────────── #}
+<div class="filter-bar">
+  <form method="get" class="filter-form">
+    <input type="text" name="search" value="{{ search }}"
+           placeholder="Search part name, number, manufacturer, serial…" class="filter-input"/>
+    <select name="category" class="filter-select">
+      <option value="">All Categories</option>
+      {% for cat in ['CPU','RAM','PSU','NIC','HBA','RAID Controller','Cooling',
+                     'Riser Card','Drive Backplane','Motherboard','Battery',
+                     'Transceivers','Other'] %}
+        <option value="{{ cat }}" {% if category==cat %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="filter-select">
+      <option value="">All Status</option>
+      {% for s in ['in_stock','in_use','reserved','ordered','returned','disposed'] %}
+        <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-filter">Filter</button>
+    <a href="{{ url_for('parts_list') }}" class="btn-reset">Reset</a>
+  </form>
+</div>
+
+{# ── Table ────────────────────────────────────────────────────────────────── #}
+<div class="table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Part Name</th>
+        <th>Category</th>
+        <th>Manufacturer / Model</th>
+        <th>Part Number</th>
+        <th>Serial</th>
+        <th>Asset Tag</th>
+        <th>Qty</th>
+        <th>Min Qty</th>
+        <th>Unit Cost</th>
+        <th>Location / Bin</th>
+        <th>Assigned Server</th>
+        <th>Condition</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr {% if r.quantity <= r.quantity_min and r.status == 'in_stock' %}class="row-low-stock"{% endif %}>
+        <td>{{ r.id }}</td>
+        <td>
+          <div class="part-name-cell">
+            {{ r.part_name }}
+            {% if r.quantity <= r.quantity_min and r.status == 'in_stock' %}
+              <span class="low-stock-badge">LOW</span>
+            {% endif %}
+          </div>
+        </td>
+        <td><span class="badge badge-part-cat">{{ r.category or '—' }}</span></td>
+        <td>{{ r.manufacturer or '—' }}{% if r.model %} · <span class="muted-text">{{ r.model }}</span>{% endif %}</td>
+        <td class="mono">{{ r.part_number or '—' }}</td>
+        <td class="mono">{{ r.serial_number or '—' }}</td>
+        <td class="mono">{{ r.asset_tag or '—' }}</td>
+        <td class="qty-cell {% if r.quantity <= r.quantity_min and r.status=='in_stock' %}qty-low{% endif %}">
+          {{ r.quantity }}
+        </td>
+        <td class="muted-text">{{ r.quantity_min }}</td>
+        <td>${{ '{:,.2f}'.format(r.unit_cost) if r.unit_cost else '—' }}</td>
+        <td>
+          <span class="location-text">{{ r.location or '—' }}</span>
+          {% if r.bin_number %}<span class="bin-badge">{{ r.bin_number }}</span>{% endif %}
+        </td>
+        <td class="mono">{{ r.assigned_server or '—' }}</td>
+        <td><span class="badge badge-cond-{{ r.condition_state }}">{{ r.condition_state }}</span></td>
+        <td><span class="badge badge-part-{{ r.status }}">{{ r.status.replace('_',' ') }}</span></td>
+        <td class="actions">
+          <a href="{{ url_for('parts_edit', id=r.id) }}" class="action-edit">Edit</a>
+          <form method="post" action="{{ url_for('parts_delete', id=r.id) }}"
+                style="display:inline" onsubmit="return confirmDelete()">
+            <button type="submit" class="action-delete">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="15" class="no-data">No parts found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

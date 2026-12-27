@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block title %}Warranty Info{% endblock %}
+{% block page_title %}Warranty Info{% endblock %}
+
+{% block topbar_action %}
+  <a href="{{ url_for('warranty_add') }}" class="btn-add">+ Add Warranty</a>
+{% endblock %}
+
+{% block content %}
+
+{# ── KPI STRIP ────────────────────────────────────────────────────────────── #}
+<div class="war-kpi-strip">
+
+  <div class="war-kpi">
+    <span class="war-kpi-ico">◎</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.total }}</div>
+      <div class="war-kpi-lbl">Total Records</div>
+    </div>
+  </div>
+
+  <div class="war-kpi war-kpi-active">
+    <span class="war-kpi-ico">✔</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.active }}</div>
+      <div class="war-kpi-lbl">Active</div>
+    </div>
+  </div>
+
+  <div class="war-kpi war-kpi-expired">
+    <span class="war-kpi-ico">✖</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.expired }}</div>
+      <div class="war-kpi-lbl">Expired</div>
+    </div>
+  </div>
+
+  <div class="war-kpi war-kpi-extended">
+    <span class="war-kpi-ico">↺</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.extended }}</div>
+      <div class="war-kpi-lbl">Extended</div>
+    </div>
+  </div>
+
+  <div class="war-kpi-div"></div>
+
+  {# Expiry alerts #}
+  <div class="war-kpi war-kpi-alert {% if dash.already_expired > 0 %}war-kpi-pulse{% endif %}">
+    <span class="war-kpi-ico">!</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.already_expired }}</div>
+      <div class="war-kpi-lbl">Needs Renewal</div>
+    </div>
+  </div>
+
+  <div class="war-kpi war-kpi-warn30 {% if dash.expiring_30 > 0 %}war-kpi-pulse-soft{% endif %}">
+    <span class="war-kpi-ico">⏰</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.expiring_30 }}</div>
+      <div class="war-kpi-lbl">Expiring ≤ 30d</div>
+    </div>
+  </div>
+
+  <div class="war-kpi war-kpi-warn90">
+    <span class="war-kpi-ico">⏱</span>
+    <div>
+      <div class="war-kpi-val">{{ dash.expiring_90 }}</div>
+      <div class="war-kpi-lbl">Expiring ≤ 90d</div>
+    </div>
+  </div>
+
+  <div class="war-kpi-div"></div>
+
+  <div class="war-kpi war-kpi-cost">
+    <span class="war-kpi-ico">$</span>
+    <div>
+      <div class="war-kpi-val">${{ '{:,.0f}'.format(dash.total_cost) }}</div>
+      <div class="war-kpi-lbl">Total Cost</div>
+    </div>
+  </div>
+
+</div>
+
+{# ── DASHBOARD PANELS ─────────────────────────────────────────────────────── #}
+<div class="war-panels">
+
+  {# ── Panel 1: Expiring Soon ───────────────────────────────────────────── #}
+  <div class="war-panel war-panel-expiry">
+    <div class="war-panel-head">
+      <span class="war-panel-ico">⏰</span>
+      <span class="war-panel-title">Expiring Within 90 Days</span>
+      <span class="war-panel-badge {% if dash.expiring_list %}war-badge-red{% endif %}">
+        {{ dash.expiring_list|length }}
+      </span>
+    </div>
+
+    {% if dash.expiring_list %}
+    <div class="war-expiry-list">
+      {% for r in dash.expiring_list %}
+        {% set dl = r.days_left %}
+        <div class="war-expiry-row {% if dl is not none and dl <= 0 %}war-row-overdue{% elif dl <= 30 %}war-row-critical{% else %}war-row-warning{% endif %}">
+          <div class="war-expiry-left">
+            <div class="war-expiry-device">{{ r.device_name }}</div>
+            <div class="war-expiry-meta">
+              {{ r.manufacturer or '' }}{% if r.asset_tag %} · <span class="mono">{{ r.asset_tag }}</span>{% endif %}
+              {% if r.provider %} · {{ r.provider }}{% endif %}
+            </div>
+            {% if r.support_contact %}
+              <div class="war-expiry-contact">📞 {{ r.support_contact }}</div>
+            {% endif %}
+          </div>
+          <div class="war-expiry-right">
+            <div class="war-days-badge {% if dl is not none %}{% if dl <= 0 %}days-overdue{% elif dl <= 30 %}days-critical{% else %}days-warning{% endif %}{% endif %}">
+              {% if dl is not none %}
+                {% if dl <= 0 %}OVERDUE{% else %}{{ dl }}d{% endif %}
+              {% else %}—{% endif %}
+            </div>
+            <div class="war-end-date">{{ r.end_date }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="war-empty">
+      <div class="war-empty-ico">✔</div>
+      <p>No warranties expiring in the next 90 days</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Panel 2: By Provider ─────────────────────────────────────────────── #}
+  <div class="war-panel">
+    <div class="war-panel-head">
+      <span class="war-panel-ico">🏢</span>
+      <span class="war-panel-title">By Provider</span>
+      <span class="war-panel-badge">{{ dash.by_provider|length }}</span>
+    </div>
+    {% if dash.by_provider %}
+      {% set max_p = dash.by_provider[0].cnt %}
+      <div class="war-bar-list">
+        {% for p in dash.by_provider %}
+        <div class="war-bar-row">
+          <span class="war-bar-label">{{ p.provider }}</span>
+          <div class="war-bar-track">
+            <div class="war-bar-fill war-bar-blue" style="width:{{ (p.cnt / max_p * 100)|int }}%"></div>
+          </div>
+          <span class="war-bar-cnt">{{ p.cnt }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="war-empty"><p>No data</p></div>
+    {% endif %}
+  </div>
+
+  {# ── Panel 3: By Type & Support Level ────────────────────────────────── #}
+  <div class="war-panel">
+    <div class="war-panel-head">
+      <span class="war-panel-ico">⚙</span>
+      <span class="war-panel-title">By Type &amp; Support Level</span>
+    </div>
+
+    <div class="war-sub-title">Warranty Type</div>
+    {% if dash.by_type %}
+      {% set max_t = dash.by_type[0].cnt %}
+      <div class="war-bar-list" style="margin-bottom:16px;">
+        {% for t in dash.by_type %}
+        <div class="war-bar-row">
+          <span class="war-bar-label">{{ t.wtype }}</span>
+          <div class="war-bar-track">
+            <div class="war-bar-fill war-bar-teal" style="width:{{ (t.cnt / max_t * 100)|int }}%"></div>
+          </div>
+          <span class="war-bar-cnt">{{ t.cnt }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="war-sub-title">Support Level</div>
+    {% if dash.by_level %}
+      <div class="war-level-chips">
+        {% for l in dash.by_level %}
+        <div class="war-level-chip">
+          <span class="war-level-name">{{ l.lvl }}</span>
+          <span class="war-level-cnt">{{ l.cnt }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+</div>{# /war-panels #}
+
+{# ── SECTION DIVIDER ──────────────────────────────────────────────────────── #}
+<div class="section-divider">
+  <span class="section-divider-label">◎ Warranty Records Table</span>
+</div>
+
+{# ── FILTERS ──────────────────────────────────────────────────────────────── #}
+<div class="filter-bar">
+  <form method="get" class="filter-form">
+    <input type="text" name="search" value="{{ search }}"
+           placeholder="Search device, manufacturer, asset tag, serial, provider…"
+           class="filter-input"/>
+
+    <select name="status" class="filter-select">
+      <option value="">All Status</option>
+      <option value="active"   {% if status=='active' %}selected{% endif %}>Active</option>
+      <option value="expired"  {% if status=='expired' %}selected{% endif %}>Expired</option>
+      <option value="extended" {% if status=='extended' %}selected{% endif %}>Extended</option>
+      <option value="voided"   {% if status=='voided' %}selected{% endif %}>Voided</option>
+    </select>
+
+    <select name="provider" class="filter-select">
+      <option value="">All Providers</option>
+      {% for p in dash.providers %}
+        <option value="{{ p.provider }}" {% if provider==p.provider %}selected{% endif %}>{{ p.provider }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="wtype" class="filter-select">
+      <option value="">All Types</option>
+      {% for t in dash.wtypes %}
+        <option value="{{ t.warranty_type }}" {% if wtype==t.warranty_type %}selected{% endif %}>{{ t.warranty_type }}</option>
+      {% endfor %}
+    </select>
+
+    <button type="submit" class="btn-filter">Filter</button>
+    <a href="{{ url_for('warranty_list') }}" class="btn-reset">Reset</a>
+  </form>
+</div>
+
+{# ── TABLE ────────────────────────────────────────────────────────────────── #}
+<div class="table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Device</th>
+        <th>Asset Tag</th>
+        <th>Manufacturer</th>
+        <th>Model</th>
+        <th>Serial</th>
+        <th>Provider</th>
+        <th>Type</th>
+        <th>Support Level</th>
+        <th>Start Date</th>
+        <th>End Date</th>
+        <th>Days Left</th>
+        <th>Cost</th>
+        <th>Contact</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="{{ r.tr_class or '' }}">
+        <td>{{ r.id }}</td>
+        <td><strong>{{ r.device_name }}</strong></td>
+        <td class="mono">{{ r.asset_tag or '—' }}</td>
+        <td>{{ r.manufacturer or '—' }}</td>
+        <td>{{ r.model or '—' }}</td>
+        <td class="mono">{{ r.serial_number or '—' }}</td>
+        <td>{{ r.provider or '—' }}</td>
+        <td>{{ r.warranty_type or '—' }}</td>
+        <td>
+          {% if r.support_level %}
+            <span class="war-level-tag">{{ r.support_level }}</span>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ r.start_date or '—' }}</td>
+        <td class="{{ r.td_date_class or '' }}">{{ r.end_date_str or r.end_date or '—' }}</td>
+        <td>
+          <span class="war-days-cell {{ r.expiry_class }}">{{ r.expiry_label }}</span>
+        </td>
+        <td>${{ '{:,.2f}'.format(r.cost) if r.cost else '—' }}</td>
+        <td class="mono" style="font-size:11px;">{{ r.support_contact or '—' }}</td>
+        <td><span class="badge badge-war-{{ r.status }}">{{ r.status.title() }}</span></td>
+        <td class="actions">
+          <a href="{{ url_for('warranty_edit', id=r.id) }}" class="action-edit">Edit</a>
+          <form method="post" action="{{ url_for('warranty_delete', id=r.id) }}"
+                style="display:inline" onsubmit="return confirmDelete()">
+            <button type="submit" class="action-delete">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="16" class="no-data">No warranty records found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

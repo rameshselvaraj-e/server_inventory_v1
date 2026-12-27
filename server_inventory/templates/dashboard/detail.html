@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}{{ cfg.title }} Dashboard{% endblock %}
+{% block page_title %}{{ cfg.icon }} {{ cfg.title }} Dashboard{% endblock %}
+
+{% block topbar_action %}
+  <div class="dv-actions">
+    <a href="{{ export_url }}" class="dv-btn dv-btn-green" title="Download the current view as CSV (opens in Excel)">⬇ Export CSV</a>
+    <a href="{{ url_for(cfg.list_endpoint) }}" class="dv-btn">Full list</a>
+    <a href="{{ url_for(cfg.add_endpoint) }}" class="btn-add">+ Add</a>
+  </div>
+{% endblock %}
+
+{% block content %}
+{% include 'dashboard/_styles.html' %}
+<div class="dv-page" style="--c: {{ cfg.color }}">
+
+  {# ── Category tabs ─────────────────────────────────────────────────────── #}
+  <div class="dv-tabs">
+    <a href="{{ url_for('index', q=q) if q else url_for('index') }}" class="dv-tab">← All</a>
+    {% for n in nav %}
+      <a href="{{ n.href }}" class="dv-tab {% if n.active %}dv-tab-active{% endif %}">{{ n.icon }} {{ n.title }}</a>
+    {% endfor %}
+  </div>
+
+  {# ── Search ────────────────────────────────────────────────────────────── #}
+  <form method="get" class="dv-search">
+    {% for name, value in hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <span class="dv-search-ico">⌕</span>
+    <input type="text" name="q" value="{{ q }}" class="dv-search-input"
+           placeholder="Search {{ cfg.search_hint }}"/>
+    <button type="submit" class="dv-btn dv-btn-primary">Search</button>
+    {% if has_filter %}<a href="{{ clear_url }}" class="dv-btn">Reset</a>{% endif %}
+  </form>
+
+  {# ── Active filters ────────────────────────────────────────────────────── #}
+  {% if q or chips %}
+  <div class="dv-active">
+    <span class="dv-active-lbl">Showing:</span>
+    {% if q %}
+      <span class="dv-fchip">search “{{ q }}”
+        <a href="{{ url_for('dashboard', cat=cat, **dict(hidden)) }}" title="Remove search">✕</a></span>
+    {% endif %}
+    {% for c in chips %}
+      <span class="dv-fchip">{{ c.label }}: <b>{{ c.value }}</b>
+        <a href="{{ c.href }}" title="Remove filter">✕</a></span>
+    {% endfor %}
+    <span class="dv-active-count"><b>{{ total }}</b> matching record{{ '' if total == '1' else 's' }}</span>
+  </div>
+  {% endif %}
+
+  {# ── KPI strip ─────────────────────────────────────────────────────────── #}
+  <div class="dv-kpis">
+    {% for k in kpis %}
+      <div class="dv-kpi"><div class="dv-kpi-val">{{ k.value }}</div><div class="dv-kpi-lbl">{{ k.label }}</div></div>
+    {% endfor %}
+  </div>
+
+  {# ── Breakdown charts ──────────────────────────────────────────────────── #}
+  <div class="dv-section-title">Breakdown <span>click any bar to filter the report</span></div>
+  <div class="dv-dims">
+    {% for d in dims %}
+    <div class="dv-dim">
+      <div class="dv-dim-head">
+        <span class="dv-dim-title">{{ d.label }}</span>
+        {% if d.active %}<span class="dv-dim-sel">filtered: {{ d.active }}</span>{% endif %}
+      </div>
+
+      {% if d.rows %}
+      <div class="dv-dim-body">
+        <div class="dv-donut" style="background: {{ d.donut }}">
+          <div class="dv-donut-hole"><b>{{ d.total }}</b><small>{{ 'units' if cfg.qty_col else 'total' }}</small></div>
+        </div>
+
+        <div class="dv-bars">
+          {% for r in d.rows %}
+            {% if r.href %}<a href="{{ r.href }}" class="dv-bar {% if r.active %}dv-bar-active{% endif %}" title="{{ r.records }} record{{ '' if r.records == 1 else 's' }}">
+            {% else %}<div class="dv-bar dv-bar-other">{% endif %}
+              <span class="dv-bar-name"><i style="background: {{ r.color }}"></i>{{ r.label }}</span>
+              <span class="dv-bar-track"><span class="dv-bar-fill" style="width: {{ r.bar }}%; background: {{ r.color }}"></span></span>
+              <span class="dv-bar-val">{{ r.value }}</span>
+              <span class="dv-bar-pct">{{ r.pct }}%</span>
+            {% if r.href %}</a>{% else %}</div>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+        <div class="dv-empty">No data for this view</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ── Results table ─────────────────────────────────────────────────────── #}
+  <div class="dv-section-title">
+    Records
+    <span>showing {{ shown }} of {{ total }}{% if shown < (total|replace(',','')|int) %} — export CSV for the full set{% endif %}</span>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>{% for h in columns %}<th>{{ h }}</th>{% endfor %}<th>Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for row in table %}
+        <tr>
+          {% for c in row.cells %}
+            <td class="{{ 'mono' if c.kind == 'mono' else '' }}{{ ' dv-num' if c.kind in ('num','money') else '' }}">
+              {% if c.kind == 'status' %}<span class="dv-badge dv-tone-{{ c.tone }}">{{ c.text }}</span>
+              {% elif c.kind == 'empty' %}<span class="dv-dash">—</span>
+              {% else %}{{ c.text }}{% endif %}
+            </td>
+          {% endfor %}
+          <td class="actions"><a href="{{ url_for(cfg.edit_endpoint, id=row.id) }}" class="action-edit">Edit</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ columns|length + 1 }}" class="no-data">No records match this search / filter.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

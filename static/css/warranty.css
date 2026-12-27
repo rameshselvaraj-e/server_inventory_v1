@@ -1,0 +1,335 @@
+/* =============================================================================
+   warranty.css  —  Warranty Info Dashboard & Table
+   Link in base.html after style.css:
+     <link rel="stylesheet" href="{{ url_for('static', filename='css/warranty.css') }}"/>
+============================================================================= */
+
+/* ── KPI Strip ────────────────────────────────────────────────────────────── */
+.war-kpi-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.war-kpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  flex: 0 0 auto;
+}
+
+.war-kpi-ico {
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+.war-kpi-val {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+
+.war-kpi-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.war-kpi-div {
+  width: 1px;
+  height: 44px;
+  background: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* KPI colour variants */
+.war-kpi-active   .war-kpi-val { color: var(--green);  }
+.war-kpi-active   .war-kpi-ico { color: var(--green);  }
+.war-kpi-expired  .war-kpi-val { color: var(--red);    }
+.war-kpi-expired  .war-kpi-ico { color: var(--red);    }
+.war-kpi-extended .war-kpi-val { color: var(--accent); }
+.war-kpi-extended .war-kpi-ico { color: var(--accent); }
+.war-kpi-cost     .war-kpi-val { color: var(--orange); }
+.war-kpi-cost     .war-kpi-ico { color: var(--orange); }
+.war-kpi-alert    .war-kpi-val { color: var(--red);    }
+.war-kpi-alert    .war-kpi-ico { color: var(--red);    }
+.war-kpi-warn30   .war-kpi-val { color: var(--yellow); }
+.war-kpi-warn30   .war-kpi-ico { color: var(--yellow); }
+.war-kpi-warn90   .war-kpi-val { color: var(--muted);  }
+
+/* pulse animations */
+.war-kpi-pulse {
+  background: rgba(248,81,73,0.06);
+  border-radius: 8px;
+  animation: war-pulse-red 2s infinite;
+}
+@keyframes war-pulse-red {
+  0%,100% { background: rgba(248,81,73,0.06); }
+  50%      { background: rgba(248,81,73,0.14); }
+}
+
+.war-kpi-pulse-soft {
+  background: rgba(210,153,34,0.06);
+  border-radius: 8px;
+  animation: war-pulse-yellow 2.5s infinite;
+}
+@keyframes war-pulse-yellow {
+  0%,100% { background: rgba(210,153,34,0.06); }
+  50%      { background: rgba(210,153,34,0.14); }
+}
+
+/* ── Dashboard Panels ─────────────────────────────────────────────────────── */
+.war-panels {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.war-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.war-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.war-panel-ico   { font-size: 14px; }
+.war-panel-title {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+.war-panel-badge {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 20px;
+}
+.war-badge-red {
+  background: rgba(248,81,73,0.12);
+  border-color: rgba(248,81,73,0.3);
+  color: var(--red);
+}
+
+.war-panel-expiry { border-left: 3px solid var(--yellow); }
+
+/* ── Expiry list ──────────────────────────────────────────────────────────── */
+.war-expiry-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.war-expiry-list::-webkit-scrollbar { width: 4px; }
+.war-expiry-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.war-expiry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(48,54,61,0.5);
+  transition: background 0.15s;
+}
+.war-expiry-row:last-child { border-bottom: none; }
+.war-expiry-row:hover { background: var(--bg3); }
+
+.war-row-overdue  { border-left: 3px solid var(--red);    background: rgba(248,81,73,0.04); }
+.war-row-critical { border-left: 3px solid var(--yellow); background: rgba(210,153,34,0.04); }
+.war-row-warning  { border-left: 3px solid var(--accent); }
+
+.war-expiry-left  { flex: 1; min-width: 0; }
+.war-expiry-device {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.war-expiry-meta    { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.war-expiry-contact { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.war-expiry-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Days badges */
+.war-days-badge, .war-days-cell {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+}
+.days-overdue  { background: rgba(248,81,73,0.15);  color: var(--red);    border: 1px solid rgba(248,81,73,0.4); }
+.days-critical { background: rgba(210,153,34,0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.4); }
+.days-warning  { background: rgba(88,166,255,0.12); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+.days-ok       { background: rgba(63,185,80,0.1);   color: var(--green);  border: 1px solid rgba(63,185,80,0.3); }
+
+.war-end-date { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+/* ── Bar charts ───────────────────────────────────────────────────────────── */
+.war-bar-list  { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.war-bar-row   { display: flex; align-items: center; gap: 10px; }
+.war-bar-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  width: 130px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.war-bar-track {
+  flex: 1;
+  height: 7px;
+  background: var(--bg3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.war-bar-fill  { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.war-bar-blue  { background: linear-gradient(90deg, var(--accent), #0055cc); }
+.war-bar-teal  { background: linear-gradient(90deg, #20c997, #0d7a4e); }
+.war-bar-cnt   { font-size: 11px; font-weight: 700; width: 22px; text-align: right; color: var(--muted); }
+
+/* Sub-section titles inside panels */
+.war-sub-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 16px 0;
+}
+
+/* Support level chips */
+.war-level-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px 16px;
+}
+.war-level-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.war-level-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.war-level-cnt {
+  background: rgba(88,166,255,0.15);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+
+/* Support level tag in table */
+.war-level-tag {
+  display: inline-block;
+  background: rgba(88,166,255,0.1);
+  color: var(--accent);
+  border: 1px solid rgba(88,166,255,0.25);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+
+/* ── Table extras ─────────────────────────────────────────────────────────── */
+.war-tr-overdue { background: rgba(248,81,73,0.04) !important; }
+.war-tr-overdue:hover { background: rgba(248,81,73,0.07) !important; }
+.war-tr-expired { opacity: 0.7; }
+.war-date-overdue { color: var(--red); font-weight: 700; }
+
+/* ── Empty state ──────────────────────────────────────────────────────────── */
+.war-empty {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.war-empty-ico { font-size: 28px; margin-bottom: 8px; color: var(--green); }
+.war-empty p   { margin: 0; }
+
+/* ── Form: live expiry preview banner ────────────────────────────────────── */
+.war-form-expiry-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 16px 0 0;
+  border-left: 4px solid;
+}
+.wfep-ok       { background: rgba(63,185,80,0.1);   border-color: var(--green);  color: var(--green);  }
+.wfep-warning  { background: rgba(88,166,255,0.1);  border-color: var(--accent); color: var(--accent); }
+.wfep-critical { background: rgba(210,153,34,0.1);  border-color: var(--yellow); color: var(--yellow); }
+.wfep-overdue  { background: rgba(248,81,73,0.1);   border-color: var(--red);    color: var(--red);    }
+.war-form-expiry-ico { font-size: 18px; flex-shrink: 0; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .war-panels      { grid-template-columns: 1fr 1fr; }
+  .war-panel-expiry{ grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .war-panels      { grid-template-columns: 1fr; }
+  .war-kpi-strip   { gap: 12px; }
+  .war-kpi-div     { display: none; }
+}
+
+/* Critical row (expiring ≤30d but not yet expired) */
+.war-tr-critical {
+  background: rgba(210,153,34,0.04) !important;
+}
+.war-tr-critical:hover {
+  background: rgba(210,153,34,0.08) !important;
+}

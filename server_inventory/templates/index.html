@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Inventory Dashboard{% endblock %}
+{% block page_title %}Inventory Dashboard{% endblock %}
+
+{% block content %}
+{% include 'dashboard/_styles.html' %}
+
+{# ── Global search ───────────────────────────────────────────────────────── #}
+<form method="get" class="dv-home-search">
+  <span class="dv-home-search-ico">⌕</span>
+  <input type="text" name="q" value="{{ q }}" autofocus
+         placeholder="Search everything — try  dell,  ubuntu,  SN-GPU,  ml-team,  10.10.1 …"
+         class="dv-home-search-input"/>
+  <button type="submit" class="dv-btn dv-btn-primary">Search all inventory</button>
+  {% if q %}<a href="{{ url_for('index') }}" class="dv-btn">Clear</a>{% endif %}
+</form>
+
+{% if q %}
+<div class="dv-home-note">
+  Showing results for <strong>“{{ q }}”</strong> — each card shows how many records match.
+  Click a card or a chip to open the detailed report.
+</div>
+{% else %}
+<div class="dv-home-note">
+  Click any card to open its dashboard, or click a chip (e.g. <em>Linux</em>, <em>Dell</em>) to jump straight to that filtered report.
+</div>
+{% endif %}
+
+{# ── Category cards ──────────────────────────────────────────────────────── #}
+<div class="dv-card-grid">
+  {% for c in cards %}
+  <div class="dv-card" style="--c: {{ c.color }}">
+
+    <a href="{{ c.href }}" class="dv-card-top">
+      <div class="dv-card-head">
+        <span class="dv-card-ico">{{ c.icon }}</span>
+        <span class="dv-card-title">{{ c.title }}</span>
+        <span class="dv-card-go">Open →</span>
+      </div>
+      <div class="dv-card-main">
+        <span class="dv-card-num">{{ c.count }}</span>
+        <span class="dv-card-unit">{{ c.unit }}</span>
+        {% if q %}<span class="dv-card-of">matching, of {{ c.total }}</span>{% endif %}
+      </div>
+      <div class="dv-card-kpis">
+        {% for k in c.kpis %}
+          <div class="dv-card-kpi"><b>{{ k.value }}</b><span>{{ k.label }}</span></div>
+        {% endfor %}
+      </div>
+    </a>
+
+    <div class="dv-card-previews">
+      {% for p in c.previews %}
+        <div class="dv-card-prev">
+          <div class="dv-card-prev-title">{{ p.label }}</div>
+          <div class="dv-chips">
+            {% for r in p.rows %}
+              <a href="{{ r.href }}" class="dv-chip" title="Open report filtered to {{ r.label }}">
+                <i style="background: {{ r.color }}"></i>{{ r.label }} <b>{{ r.value }}</b>
+              </a>
+            {% else %}
+              <span class="dv-chip-empty">no data</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

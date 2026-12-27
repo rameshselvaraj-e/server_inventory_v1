@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Warranty{% endblock %}
+{% block page_title %}{{ action }} Warranty Record{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <form method="post">
+
+    <div class="form-section-title">Device Identity</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Device Name *</label>
+        <input type="text" name="device_name"
+               value="{{ row.device_name if row else '' }}"
+               required class="form-input" placeholder="srv-prod-001"/>
+      </div>
+
+      <div class="form-group">
+        <label>Asset Tag</label>
+        <input type="text" name="asset_tag"
+               value="{{ row.asset_tag if row else '' }}"
+               class="form-input" placeholder="ASSET-001"/>
+      </div>
+
+      <div class="form-group">
+        <label>Manufacturer</label>
+        <input type="text" name="manufacturer"
+               value="{{ row.manufacturer if row else '' }}"
+               class="form-input" placeholder="Dell, HPE, Lenovo…"/>
+      </div>
+
+      <div class="form-group">
+        <label>Model</label>
+        <input type="text" name="model"
+               value="{{ row.model if row else '' }}"
+               class="form-input" placeholder="PowerEdge R740"/>
+      </div>
+
+      <div class="form-group">
+        <label>Serial Number</label>
+        <input type="text" name="serial_number"
+               value="{{ row.serial_number if row else '' }}"
+               class="form-input"/>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <select name="status" class="form-select">
+          {% for s in ['active','expired','extended','voided'] %}
+            <option value="{{ s }}"
+              {% if row and row.status==s %}selected
+              {% elif not row and s=='active' %}selected{% endif %}>
+              {{ s.title() }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+    </div>
+
+    <div class="form-section-title">Warranty Coverage</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Warranty Type</label>
+        <select name="warranty_type" class="form-select">
+          <option value="">— Select —</option>
+          {% for wt in ['onsite','depot','parts-only','advanced-replacement','carry-in','mail-in','other'] %}
+            <option value="{{ wt }}"
+              {% if row and row.warranty_type==wt %}selected{% endif %}>
+              {{ wt.replace('-',' ').title() }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Provider</label>
+        <input type="text" name="provider"
+               value="{{ row.provider if row else '' }}"
+               class="form-input" placeholder="Dell ProSupport, HPE Pointnext…"/>
+      </div>
+
+      <div class="form-group">
+        <label>Support Level</label>
+        <select name="support_level" class="form-select">
+          <option value="">— Select —</option>
+          {% for sl in ['24x7','9x5','NBD','4-hour','Same-Day','8x5','Best-Effort'] %}
+            <option value="{{ sl }}"
+              {% if row and row.support_level==sl %}selected{% endif %}>
+              {{ sl }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Contract Number</label>
+        <input type="text" name="contract_number"
+               value="{{ row.contract_number if row else '' }}"
+               class="form-input" placeholder="CTR-2024-00123"/>
+      </div>
+
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" name="start_date"
+               value="{{ row.start_date if row else '' }}"
+               class="form-input"/>
+      </div>
+
+      <div class="form-group">
+        <label>End Date</label>
+        <input type="date" name="end_date"
+               value="{{ row.end_date if row else '' }}"
+               class="form-input" id="endDate"/>
+      </div>
+
+      <div class="form-group">
+        <label>Cost ($)</label>
+        <input type="number" name="cost" step="0.01"
+               value="{{ row.cost if row else '' }}"
+               class="form-input" placeholder="3200.00"/>
+      </div>
+
+    </div>
+
+    <div class="form-section-title">Support Contact</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Support Contact</label>
+        <input type="text" name="support_contact"
+               value="{{ row.support_contact if row else '' }}"
+               class="form-input" placeholder="1-800-xxx-xxxx"/>
+      </div>
+
+      <div class="form-group">
+        <label>Ticket / Support Portal URL</label>
+        <input type="url" name="ticket_url"
+               value="{{ row.ticket_url if row else '' }}"
+               class="form-input" placeholder="https://support.vendor.com"/>
+      </div>
+
+      <div class="form-group form-full">
+        <label>Notes</label>
+        <textarea name="notes" class="form-textarea"
+                  rows="3">{{ row.notes if row else '' }}</textarea>
+      </div>
+
+    </div>
+
+    {# ── Expiry preview ───────────────────────────────────────────────────── #}
+    <div id="expiryPreview" class="war-form-expiry-preview" style="display:none;">
+      <span class="war-form-expiry-ico">⏰</span>
+      <span id="expiryMsg"></span>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-submit">{{ action }} Warranty</button>
+      <a href="{{ url_for('warranty_list') }}" class="btn-cancel">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+<script>
+/* Live expiry countdown on End Date field */
+var endDateEl  = document.getElementById('endDate');
+var previewEl  = document.getElementById('expiryPreview');
+var msgEl      = document.getElementById('expiryMsg');
+
+function updateExpiry() {
+  var val = endDateEl.value;
+  if (!val) { previewEl.style.display = 'none'; return; }
+  var end   = new Date(val);
+  var today = new Date();
+  today.setHours(0,0,0,0);
+  var diff  = Math.round((end - today) / 86400000);
+  previewEl.style.display = 'flex';
+  if (diff < 0) {
+    previewEl.className = 'war-form-expiry-preview wfep-overdue';
+    msgEl.textContent   = 'Already expired ' + Math.abs(diff) + ' day' + (Math.abs(diff)===1?'':'s') + ' ago';
+  } else if (diff === 0) {
+    previewEl.className = 'war-form-expiry-preview wfep-overdue';
+    msgEl.textContent   = 'Expires today!';
+  } else if (diff <= 30) {
+    previewEl.className = 'war-form-expiry-preview wfep-critical';
+    msgEl.textContent   = 'Expires in ' + diff + ' day' + (diff===1?'':'s') + ' — action needed soon';
+  } else if (diff <= 90) {
+    previewEl.className = 'war-form-expiry-preview wfep-warning';
+    msgEl.textContent   = 'Expires in ' + diff + ' days — plan renewal';
+  } else {
+    previewEl.className = 'war-form-expiry-preview wfep-ok';
+    msgEl.textContent   = 'Expires in ' + diff + ' days — all good';
+  }
+}
+endDateEl.addEventListener('change', updateExpiry);
+updateExpiry();
+</script>
+{% endblock %}

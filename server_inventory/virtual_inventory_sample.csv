@@ -1,0 +1,21 @@
+vm_name,host_server,hypervisor,vcpu,ram_gb,storage_gb,ip_address,os,environment,status,owner,project,notes
+vm-web-prod-01,srv-prod-001,VMware ESXi 7.0,8,32,200,10.10.1.100,Ubuntu 22.04 LTS,production,running,ops-team,web-frontend,Primary web application server
+vm-web-prod-02,srv-prod-001,VMware ESXi 7.0,8,32,200,10.10.1.101,Ubuntu 22.04 LTS,production,running,ops-team,web-frontend,Secondary web application server
+vm-db-prod-01,srv-prod-001,VMware ESXi 7.0,16,64,500,10.10.1.110,RHEL 8.6,production,running,dba-team,database,Primary MySQL production database
+vm-db-prod-02,srv-prod-002,VMware ESXi 7.0,16,64,500,10.10.1.111,RHEL 8.6,production,running,dba-team,database,Secondary MySQL production database
+vm-cache-prod-01,srv-prod-002,VMware ESXi 7.0,4,16,50,10.10.1.120,Ubuntu 22.04 LTS,production,running,ops-team,caching,Redis cache layer
+vm-api-prod-01,srv-prod-002,VMware ESXi 7.0,8,16,100,10.10.1.130,Ubuntu 20.04 LTS,production,running,dev-team,api-gateway,REST API gateway
+vm-api-prod-02,srv-prod-002,VMware ESXi 7.0,8,16,100,10.10.1.131,Ubuntu 20.04 LTS,production,running,dev-team,api-gateway,REST API gateway replica
+vm-monitor-01,srv-prod-001,VMware ESXi 7.0,4,8,100,10.10.1.140,Ubuntu 22.04 LTS,production,running,ops-team,monitoring,Prometheus and Grafana monitoring stack
+vm-dev-01,srv-dev-001,KVM,4,8,100,10.10.2.100,Debian 11,development,running,dev-team,microservices,Developer sandbox 1
+vm-dev-02,srv-dev-001,KVM,4,8,100,10.10.2.101,Debian 11,development,running,dev-team,microservices,Developer sandbox 2
+vm-dev-03,srv-dev-001,KVM,2,4,50,10.10.2.102,Ubuntu 20.04 LTS,development,stopped,dev-team,testing,Idle dev instance
+vm-stg-web-01,srv-dev-001,KVM,4,16,150,10.10.3.100,Ubuntu 22.04 LTS,staging,running,qa-team,web-frontend,Staging web server
+vm-stg-db-01,srv-dev-001,KVM,8,32,300,10.10.3.110,RHEL 8.6,staging,running,qa-team,database,Staging database server
+vm-stg-api-01,srv-dev-001,KVM,4,8,80,10.10.3.120,Ubuntu 20.04 LTS,staging,running,qa-team,api-gateway,Staging API gateway
+vm-test-01,srv-dev-001,KVM,2,4,50,10.10.4.100,CentOS 7,testing,running,qa-team,automation,Selenium test runner
+vm-test-02,srv-dev-001,KVM,2,4,50,10.10.4.101,Ubuntu 22.04 LTS,testing,stopped,qa-team,automation,Load test instance
+vm-build-01,srv-prod-002,VMware ESXi 7.0,8,16,200,10.10.1.150,Ubuntu 22.04 LTS,production,running,devops-team,ci-cd,Jenkins build server
+vm-nexus-01,srv-prod-002,VMware ESXi 7.0,4,16,500,10.10.1.151,Ubuntu 22.04 LTS,production,running,devops-team,ci-cd,Nexus artifact repository
+vm-git-01,srv-prod-001,VMware ESXi 7.0,4,8,200,10.10.1.160,Ubuntu 22.04 LTS,production,running,devops-team,version-control,GitLab CE instance
+vm-vpn-01,srv-prod-001,VMware ESXi 7.0,2,4,30,10.10.1.170,Ubuntu 22.04 LTS,production,running,netops-team,network,OpenVPN gateway

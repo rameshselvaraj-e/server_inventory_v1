@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+{% block title %}GPU Inventory{% endblock %}
+{% block page_title %}GPU Inventory{% endblock %}
+
+{% block topbar_action %}
+  <div class="topbar-actions">
+    <a href="{{ url_for('gpu_export',
+               owner_q=owner_q, serial_q=serial_q, server_q=server_q,
+               search=search, status=status) }}"
+       class="btn-export" title="Download current view as Excel">
+      <span class="export-icon">⬇</span> Export Excel
+    </a>
+    <a href="{{ url_for('gpu_add') }}" class="btn-add">+ Add GPU</a>
+  </div>
+{% endblock %}
+
+{% block content %}
+
+{# ── GPU DASHBOARD ────────────────────────────────────────────────────────── #}
+<div class="gd-wrapper">
+
+  {# Search bar #}
+  <form method="get" id="dashForm" class="gd-search-bar">
+    {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+
+    <div class="gd-search-header">
+      <span class="gd-search-title">⬡ GPU Dashboard</span>
+      <span class="gd-search-hint">Search by owner, serial number or server name — dashboard updates live</span>
+    </div>
+
+    <div class="gd-search-fields">
+      <div class="gd-field">
+        <label class="gd-field-label">👤 Owner / Team</label>
+        <div class="gd-input-wrap">
+          <input type="text" name="owner_q" id="ownerQ" value="{{ owner_q }}"
+                 placeholder="e.g. ml-team" class="gd-input"
+                 autocomplete="off" list="ownerHints"/>
+          <datalist id="ownerHints">
+            {% for o in all_owners %}<option value="{{ o.v }}">{% endfor %}
+          </datalist>
+          {% if owner_q %}
+            <a href="{{ url_for('gpu_list', serial_q=serial_q, server_q=server_q) }}" class="gd-clear">✕</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="gd-field">
+        <label class="gd-field-label">🔢 Serial Number</label>
+        <div class="gd-input-wrap">
+          <input type="text" name="serial_q" id="serialQ" value="{{ serial_q }}"
+                 placeholder="e.g. SN-GPU-A100" class="gd-input"
+                 autocomplete="off" list="serialHints"/>
+          <datalist id="serialHints">
+            {% for s in all_serials %}<option value="{{ s.v }}">{% endfor %}
+          </datalist>
+          {% if serial_q %}
+            <a href="{{ url_for('gpu_list', owner_q=owner_q, server_q=server_q) }}" class="gd-clear">✕</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="gd-field">
+        <label class="gd-field-label">🖥 Server Name</label>
+        <div class="gd-input-wrap">
+          <input type="text" name="server_q" id="serverQ" value="{{ server_q }}"
+                 placeholder="e.g. srv-prod-001" class="gd-input"
+                 autocomplete="off" list="serverHints"/>
+          <datalist id="serverHints">
+            {% for s in all_servers %}<option value="{{ s.v }}">{% endfor %}
+          </datalist>
+          {% if server_q %}
+            <a href="{{ url_for('gpu_list', owner_q=owner_q, serial_q=serial_q) }}" class="gd-clear">✕</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="gd-field">
+        <label class="gd-field-label">&nbsp;</label>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="gd-btn-search">Search</button>
+          {% if owner_q or serial_q or server_q %}
+            <a href="{{ url_for('gpu_list') }}" class="gd-btn-reset">Reset</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if owner_q or serial_q or server_q %}
+    <div class="gd-pills">
+      {% if owner_q  %}<span class="gd-pill gd-pill-owner">👤 {{ owner_q }}</span>{% endif %}
+      {% if serial_q %}<span class="gd-pill gd-pill-serial">🔢 {{ serial_q }}</span>{% endif %}
+      {% if server_q %}<span class="gd-pill gd-pill-server">🖥 {{ server_q }}</span>{% endif %}
+    </div>
+    {% endif %}
+  </form>
+
+  {# KPI Strip #}
+  <div class="gd-kpi-strip">
+    <div class="gd-kpi">
+      <span class="gd-kpi-val">{{ kpi.total or 0 }}</span>
+      <span class="gd-kpi-lbl">Total GPUs</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val gd-green">{{ kpi.active or 0 }}</span>
+      <span class="gd-kpi-lbl">Active</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val {% if kpi.faulty %}gd-red{% endif %}">{{ kpi.faulty or 0 }}</span>
+      <span class="gd-kpi-lbl">Faulty</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val gd-blue">{{ kpi.owner_count or 0 }}</span>
+      <span class="gd-kpi-lbl">Owners</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val gd-teal">{{ kpi.model_count or 0 }}</span>
+      <span class="gd-kpi-lbl">Models</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val gd-purple">{{ kpi.server_count or 0 }}</span>
+      <span class="gd-kpi-lbl">Servers</span>
+    </div>
+    <div class="gd-kpi-div"></div>
+    <div class="gd-kpi">
+      <span class="gd-kpi-val gd-orange">{{ kpi.total_vram or 0 }}<small> GB</small></span>
+      <span class="gd-kpi-lbl">Total VRAM</span>
+    </div>
+  </div>
+
+  {# Export action bar #}
+  <div class="gd-export-bar">
+    <div class="gd-export-info">
+      <span class="gd-export-count">
+        📊 <strong>{{ kpi.total or 0 }}</strong> GPU record{{ 's' if (kpi.total or 0) != 1 }}
+        {% if owner_q or serial_q or server_q or search or status %}
+          matching current filters
+        {% else %}
+          in total
+        {% endif %}
+      </span>
+      <span class="gd-export-note">Excel file includes GPU Inventory + Summary sheets</span>
+    </div>
+    <div class="gd-export-btns">
+      <a href="{{ url_for('gpu_export', owner_q=owner_q, serial_q=serial_q, server_q=server_q, search=search, status=status) }}"
+         class="gd-btn-export gd-btn-export-filtered">
+        <span class="gd-btn-icon">&#11015;</span>
+        Export Current View
+        {% if owner_q or serial_q or server_q or search or status %}
+          <span class="gd-export-badge">filtered</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('gpu_export') }}" class="gd-btn-export gd-btn-export-all">
+        <span class="gd-btn-icon">&#11015;</span>
+        Export All GPUs
+      </a>
+    </div>
+  </div>
+
+  {# Three panels #}
+  <div class="gd-panels">
+
+    {# PANEL 1 — By Owner #}
+    <div class="gd-panel">
+      <div class="gd-panel-head">
+        <span class="gd-panel-icon">👤</span>
+        <span class="gd-panel-title">By Owner / Team</span>
+        <span class="gd-panel-badge">{{ owner_rows|length }}</span>
+      </div>
+
+      {% if owner_rows %}
+      <div class="gd-scroll">
+        {% for o in owner_rows %}
+        <div class="gd-owner-card">
+          <div class="gd-card-row">
+            <div class="gd-avatar" style="background:{{ ['#1a6bb5','#0d7a4e','#7c3aed','#b45309','#be185d','#0e7490'][loop.index0 % 6] }}">
+              {{ o.owner[0]|upper if o.owner else '?' }}
+            </div>
+            <div class="gd-card-info">
+              <div class="gd-card-name">{{ o.owner }}</div>
+              <div class="gd-card-sub">
+                {% for m in (o.manufacturers or '').split(', ') %}
+                  {% if m %}
+                    {% if m=='NVIDIA' %}<span class="vp vp-nv">NVIDIA</span>
+                    {% elif m=='AMD'  %}<span class="vp vp-amd">AMD</span>
+                    {% elif m=='Intel'%}<span class="vp vp-intel">Intel</span>
+                    {% else %}<span class="vp vp-other">{{ m }}</span>{% endif %}
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            <div class="gd-count-badge">
+              <span class="gd-count-num">{{ o.total_gpus }}</span>
+              <span class="gd-count-lbl">GPU{{ 's' if o.total_gpus != 1 }}</span>
+            </div>
+          </div>
+
+          {% set pct = ((o.active_gpus / o.total_gpus)*100)|int if o.total_gpus else 0 %}
+          <div class="gd-bar-track">
+            <div class="gd-bar-fill {% if pct<50 %}gd-bar-red{% elif pct<80 %}gd-bar-yellow{% else %}gd-bar-green{% endif %}"
+                 style="width:{{ pct }}%"></div>
+          </div>
+          <div class="gd-bar-labels">
+            <span>{{ o.active_gpus }} active
+              {% if o.faulty_gpus %}&nbsp;·&nbsp;<span class="gd-red">{{ o.faulty_gpus }} faulty</span>{% endif %}
+            </span>
+            <span>{{ pct }}%</span>
+          </div>
+
+          <div class="gd-chips">
+            <span class="gd-chip">▦ {{ o.total_vram }} GB VRAM</span>
+            {% for sv in (o.servers or '').split(', ')[:2] %}
+              {% if sv %}<span class="gd-chip gd-chip-server">🖥 {{ sv }}</span>{% endif %}
+            {% endfor %}
+          </div>
+
+          {% if o.models %}
+          <div class="gd-tags">
+            {% for mdl in (o.models or '').split(', ') %}
+              {% if mdl %}<span class="gd-tag gd-tag-model">{{ mdl }}</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="gd-empty">
+        <div class="gd-empty-ico">👤</div>
+        <p>No owners found{% if owner_q %} matching <strong>"{{ owner_q }}"</strong>{% endif %}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {# PANEL 2 — By Serial Number #}
+    <div class="gd-panel">
+      <div class="gd-panel-head">
+        <span class="gd-panel-icon">🔢</span>
+        <span class="gd-panel-title">By Serial Number</span>
+        <span class="gd-panel-badge">{{ serial_rows|length }}</span>
+      </div>
+
+      {% if serial_rows %}
+      <div class="gd-scroll">
+        <table class="gd-serial-table">
+          <thead>
+            <tr>
+              <th>Serial</th>
+              <th>Mfr</th>
+              <th>Model</th>
+              <th>VRAM</th>
+              <th>Server</th>
+              <th>Owner</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for r in serial_rows %}
+            <tr>
+              <td class="mono gd-serial-val">{{ r.serial_number or '—' }}</td>
+              <td>
+                {% if r.manufacturer=='NVIDIA' %}<span class="vp vp-nv">NV</span>
+                {% elif r.manufacturer=='AMD'  %}<span class="vp vp-amd">AMD</span>
+                {% elif r.manufacturer=='Intel'%}<span class="vp vp-intel">Intel</span>
+                {% else %}{{ r.manufacturer or '—' }}{% endif %}
+              </td>
+              <td>{{ r.model or '—' }}</td>
+              <td class="mono">{{ r.vram_gb or '?' }} GB</td>
+              <td class="mono">{{ r.host_server or '—' }}</td>
+              <td>{{ r.assigned_to or '—' }}</td>
+              <td><span class="badge badge-gpu-{{ r.status }}">{{ r.status }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="gd-empty">
+        <div class="gd-empty-ico">🔢</div>
+        <p>No serial records{% if serial_q %} matching <strong>"{{ serial_q }}"</strong>{% endif %}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {# PANEL 3 — By Server #}
+    <div class="gd-panel">
+      <div class="gd-panel-head">
+        <span class="gd-panel-icon">🖥</span>
+        <span class="gd-panel-title">By Server Name</span>
+        <span class="gd-panel-badge">{{ server_rows|length }}</span>
+      </div>
+
+      {% if server_rows %}
+      <div class="gd-scroll">
+        {% for s in server_rows %}
+        <div class="gd-server-card">
+          <div class="gd-card-row">
+            <div class="gd-server-ico">⬡</div>
+            <div class="gd-card-info">
+              <div class="gd-card-name mono">{{ s.server }}</div>
+              <div class="gd-card-sub">
+                {% for m in (s.manufacturers or '').split(', ') %}
+                  {% if m %}
+                    {% if m=='NVIDIA' %}<span class="vp vp-nv">NVIDIA</span>
+                    {% elif m=='AMD'  %}<span class="vp vp-amd">AMD</span>
+                    {% elif m=='Intel'%}<span class="vp vp-intel">Intel</span>
+                    {% else %}<span class="vp vp-other">{{ m }}</span>{% endif %}
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            <div class="gd-count-badge gd-count-teal">
+              <span class="gd-count-num">{{ s.total_gpus }}</span>
+              <span class="gd-count-lbl">GPU{{ 's' if s.total_gpus != 1 }}</span>
+            </div>
+          </div>
+
+          {% set sp = ((s.active_gpus / s.total_gpus)*100)|int if s.total_gpus else 0 %}
+          <div class="gd-bar-track">
+            <div class="gd-bar-fill {% if sp<50 %}gd-bar-red{% elif sp<80 %}gd-bar-yellow{% else %}gd-bar-green{% endif %}"
+                 style="width:{{ sp }}%"></div>
+          </div>
+          <div class="gd-bar-labels">
+            <span>{{ s.active_gpus }} active</span>
+            <span>{{ sp }}%</span>
+          </div>
+
+          <div class="gd-chips">
+            <span class="gd-chip">▦ {{ s.total_vram }} GB VRAM</span>
+          </div>
+
+          {% if s.models %}
+          <div class="gd-tags">
+            {% for mdl in (s.models or '').split(', ') %}
+              {% if mdl %}<span class="gd-tag gd-tag-model">{{ mdl }}</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if s.owners %}
+          <div class="gd-tags" style="margin-top:4px">
+            {% for own in (s.owners or '').split(', ') %}
+              {% if own %}<span class="gd-tag gd-tag-owner">👤 {{ own }}</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="gd-empty">
+        <div class="gd-empty-ico">🖥</div>
+        <p>No servers found{% if server_q %} matching <strong>"{{ server_q }}"</strong>{% endif %}</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>{# /gd-panels #}
+</div>{# /gd-wrapper #}
+
+{# ── SECTION DIVIDER ─────────────────────────────────────────────────────── #}
+<div class="section-divider">
+  <span class="section-divider-label">◧ Full GPU Inventory Table</span>
+</div>
+
+{# ── TABLE FILTER ────────────────────────────────────────────────────────── #}
+<div class="filter-bar">
+  <form method="get" class="filter-form">
+    {% if owner_q  %}<input type="hidden" name="owner_q"  value="{{ owner_q }}">{% endif %}
+    {% if serial_q %}<input type="hidden" name="serial_q" value="{{ serial_q }}">{% endif %}
+    {% if server_q %}<input type="hidden" name="server_q" value="{{ server_q }}">{% endif %}
+    <input type="text" name="search" value="{{ search }}"
+           placeholder="Search GPU name, model, serial, host, owner…" class="filter-input"/>
+    <select name="status" class="filter-select">
+      <option value="">All Status</option>
+      <option value="active"         {% if status=='active' %}selected{% endif %}>Active</option>
+      <option value="inactive"       {% if status=='inactive' %}selected{% endif %}>Inactive</option>
+      <option value="faulty"         {% if status=='faulty' %}selected{% endif %}>Faulty</option>
+      <option value="maintenance"    {% if status=='maintenance' %}selected{% endif %}>Maintenance</option>
+      <option value="decommissioned" {% if status=='decommissioned' %}selected{% endif %}>Decommissioned</option>
+    </select>
+    <button type="submit" class="btn-filter">Filter</button>
+    <a href="{{ url_for('gpu_list', owner_q=owner_q, serial_q=serial_q, server_q=server_q) }}" class="btn-reset">Reset</a>
+  </form>
+</div>
+
+{# ── INVENTORY TABLE ──────────────────────────────────────────────────────── #}
+<div class="table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th><th>GPU Name</th><th>Manufacturer</th><th>Model</th>
+        <th>Serial Number</th><th>VRAM</th><th>CUDA / Tensor</th><th>TDP (W)</th>
+        <th>Host Server</th><th>Slot</th><th>Purpose</th>
+        <th>Environment</th><th>Owner</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td class="mono">{{ r.gpu_name }}</td>
+        <td>
+          {% if r.manufacturer=='NVIDIA' %}<span class="vendor-pill vendor-nvidia">NVIDIA</span>
+          {% elif r.manufacturer=='AMD'  %}<span class="vendor-pill vendor-amd">AMD</span>
+          {% elif r.manufacturer=='Intel'%}<span class="vendor-pill vendor-intel">Intel</span>
+          {% else %}{{ r.manufacturer or '—' }}{% endif %}
+        </td>
+        <td>{{ r.model or '—' }}</td>
+        <td class="mono">{{ r.serial_number or '—' }}</td>
+        <td>{{ r.vram_gb or '?' }} GB</td>
+        <td class="mono">{{ r.cuda_cores or '—' }}{% if r.tensor_cores %} / {{ r.tensor_cores }}{% endif %}</td>
+        <td>{{ r.tdp_watts or '—' }}</td>
+        <td class="mono">{{ r.host_server or '—' }}</td>
+        <td>{{ r.slot_position or '—' }}</td>
+        <td>{{ r.purpose or '—' }}</td>
+        <td><span class="badge badge-env-{{ r.environment }}">{{ r.environment }}</span></td>
+        <td>{{ r.assigned_to or '—' }}</td>
+        <td><span class="badge badge-gpu-{{ r.status }}">{{ r.status }}</span></td>
+        <td class="actions">
+          <a href="{{ url_for('gpu_edit', id=r.id) }}" class="action-edit">Edit</a>
+          <form method="post" action="{{ url_for('gpu_delete', id=r.id) }}"
+                style="display:inline" onsubmit="return confirmDelete()">
+            <button type="submit" class="action-delete">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="15" class="no-data">No GPU records found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+/* 500 ms debounce auto-submit for dashboard search inputs */
+['ownerQ','serialQ','serverQ'].forEach(function(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var t;
+  el.addEventListener('input', function() {
+    clearTimeout(t);
+    t = setTimeout(function() { document.getElementById('dashForm').submit(); }, 500);
+  });
+});
+</script>
+{% endblock %}
